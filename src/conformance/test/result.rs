@@ -1,19 +1,19 @@
 //! Results of a conformance test.
 
-use std::fmt;
-
 use crate::conformance::Capability;
 use crate::conformance::test::ReturnCode;
+use serde::Serialize;
+use std::fmt;
 
 /// The result of running a conformance test.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum TestResult {
     /// The test passed.
     Passed,
     /// The test failed.
-    Failed(FailureReason),
+    Failed(#[serde(skip)] FailureReason),
     /// The test was skipped.
-    Skipped(SkipReason),
+    Skipped(#[serde(skip)] SkipReason),
 }
 
 /// The reason a test failed.

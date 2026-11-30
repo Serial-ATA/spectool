@@ -1,5 +1,6 @@
 //! A subcommand to run the conformance tests.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -12,11 +13,12 @@ use std::time::Duration;
 use anyhow::Context as _;
 use anyhow::Result;
 use anyhow::bail;
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use statrs::statistics::Data;
 use statrs::statistics::OrderStatistics;
 use statrs::statistics::Statistics;
 use strum::IntoEnumIterator;
+use strum_macros::Display;
 use tracing::info;
 
 use crate::Repository;
@@ -87,6 +89,18 @@ impl TestTimings {
             expected_fail_test_fail,
         )
     }
+}
+
+/// The output format of the `test` command.
+#[derive(Copy, Clone, Debug, Default, ValueEnum, Display)]
+pub enum OutputFormat {
+    /// A Shields.io badge JSON.
+    #[strum(to_string = "badge")]
+    Badge,
+    /// A JSON object containing test filenames and statuses.
+    #[default]
+    #[strum(to_string = "json")]
+    Json,
 }
 
 /// Performs conformance tests on the WDL specification.
@@ -184,13 +198,17 @@ pub struct Args {
     #[arg(long, value_name = "VERSION")]
     inject_wdl_version: Option<String>,
 
+    /// The test results output format.
+    #[arg(long, default_value = "json")]
+    format: OutputFormat,
+
     /// Label for JSON badge output to stdout.
     ///
     /// The badge is output in Shields.io endpoint format with test results.
     /// For example, `--label "Cromwell WDL 1.2"` outputs:
     /// `{"schemaVersion": 1, "label": "Sprocket WDL 1.2", "message": "157/169 passed", "color": "yellow"}`
-    #[arg(long, default_value = "Spectool")]
-    label: String,
+    #[arg(long)]
+    label: Option<String>,
 
     /// Fail with a non-zero exit code if any tests fail.
     #[arg(long, default_value_t = false)]
@@ -309,7 +327,9 @@ pub fn main(mut args: Args) -> Result<()> {
     }
 
     drop(tx);
-    let results: Vec<_> = rx.into_iter().collect();
+
+    // Duplicate filenames aren't allowed anyway
+    let results: HashMap<_, _> = rx.into_iter().collect();
     let wall_time_elapsed = wall_time_start.elapsed();
 
     let (
@@ -405,11 +425,21 @@ pub fn main(mut args: Args) -> Result<()> {
     // Output JSON to stdout //
     //=======================//
 
-    let badge_passed = results.iter().filter(|(_, r)| r.is_passed()).count();
-    let badge_failed = results.iter().filter(|(_, r)| r.is_failed()).count();
-    let badge_total = badge_passed + badge_failed;
+    match args.format {
+        OutputFormat::Badge => {
+            let badge_passed = results.iter().filter(|(_, r)| r.is_passed()).count();
+            let badge_failed = results.iter().filter(|(_, r)| r.is_failed()).count();
+            let badge_total = badge_passed + badge_failed;
 
-    Badge::from_results(&args.label, badge_passed, badge_total).output();
+            Badge::from_results(args.label.as_deref(), badge_passed, badge_total).output();
+        }
+        OutputFormat::Json => {
+            let map = serde_json::to_value(results)
+                .and_then(|value| serde_json::to_string_pretty(&value))
+                .context("failed to serialize test results")?;
+            println!("{map}");
+        }
+    }
 
     if args.strict && failed > 0 {
         bail!("{failed} test(s) failed");
