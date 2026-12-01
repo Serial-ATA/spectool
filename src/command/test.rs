@@ -96,6 +96,10 @@ pub struct Args {
     #[arg(short, long, default_value = "wdl-1.2")]
     branch: String,
 
+    /// The commit to check out.
+    #[arg(long)]
+    commit: Option<String>,
+
     /// The git repository URL to clone.
     #[arg(long, default_value = "https://github.com/openwdl/wdl.git")]
     repository_url: String,
@@ -231,6 +235,7 @@ pub fn main(mut args: Args) -> Result<()> {
 
     let (_, path) = Repository::builder()
         .branch(args.branch.clone())
+        .maybe_commit(args.commit.clone())
         .url(args.repository_url.clone())
         .maybe_local_dir(args.specification_dir.clone())
         .build()
