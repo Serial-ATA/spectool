@@ -8,6 +8,9 @@ use bon::Builder;
 use git2::FetchOptions;
 use tracing::info;
 
+/// The default branch to checkout.
+const DEFAULT_BRANCH: &str = "wdl-1.2";
+
 /// The WDL specification repository.
 #[derive(Builder)]
 #[builder(builder_type = Builder)]
@@ -22,7 +25,7 @@ pub struct Repository {
 
     /// The branch to check out.
     #[builder(into)]
-    branch: String,
+    branch: Option<String>,
 
     /// The commit to check out.
     #[builder(into)]
@@ -36,7 +39,7 @@ pub struct Repository {
 impl Repository {
     /// Checks out the repository and returns a [`git2::Repository`].
     pub fn checkout(self) -> Result<(git2::Repository, PathBuf)> {
-        let path = self.local_dir.unwrap_or_else(|| {
+        let path = self.local_dir.clone().unwrap_or_else(|| {
             // SAFETY: on all the platforms we support, we expect a temporary
             // directory to be able to be created.
             let path = tempfile::tempdir()
@@ -58,49 +61,43 @@ impl Repository {
             info!("using existing git repository");
             let repo = git2::Repository::open(&path)?;
 
-            match self.commit {
-                Some(rev) => {
-                    checkout_commit(&repo, &rev).with_context(|| {
-                        format!(
-                            "failed to checkout `{rev}` in existing repository at `{}`",
-                            path.display()
-                        )
-                    })?;
-                }
-                None => {
-                    checkout_branch(&repo, &self.branch).with_context(|| {
-                        format!(
-                            "failed to checkout `{}` in existing repository at `{}`",
-                            self.branch,
-                            path.display()
-                        )
-                    })?;
-                }
+            if let Some(rev) = self.commit {
+                checkout_commit(&repo, &rev).with_context(|| {
+                    format!(
+                        "failed to checkout `{rev}` in existing repository at `{}`",
+                        path.display()
+                    )
+                })?;
+            } else if let Some(branch) = self.branch {
+                checkout_branch(&repo, &branch).with_context(|| {
+                    format!(
+                        "failed to checkout `{branch}` in existing repository at `{}`",
+                        path.display()
+                    )
+                })?;
             }
 
             return Ok((repo, path));
+        } else if self.local_dir.is_some() {
+            bail!("specification dir does not exist");
         }
 
-        let repo = match self.commit {
-            Some(rev) => {
-                info!("creating new git repository at commit `{rev}`");
-                let repo = git2::build::RepoBuilder::new().clone(&self.url, &path)?;
-                checkout_commit(&repo, &rev)?;
-                repo
-            }
-            None => {
-                info!(
-                    "creating new git repository with branch `{branch}`",
-                    branch = self.branch
-                );
-                let mut fetch_options = FetchOptions::new();
-                fetch_options.depth(1);
+        let repo = if let Some(rev) = self.commit {
+            info!("creating new git repository at commit `{rev}`");
+            let repo = git2::build::RepoBuilder::new().clone(&self.url, &path)?;
+            checkout_commit(&repo, &rev)?;
+            repo
+        } else {
+            let branch = self.branch.as_deref().unwrap_or(DEFAULT_BRANCH);
 
-                git2::build::RepoBuilder::new()
-                    .branch(&self.branch)
-                    .fetch_options(fetch_options)
-                    .clone(&self.url, &path)?
-            }
+            info!("creating new git repository with branch `{branch}`",);
+            let mut fetch_options = FetchOptions::new();
+            fetch_options.depth(1);
+
+            git2::build::RepoBuilder::new()
+                .branch(branch)
+                .fetch_options(fetch_options)
+                .clone(&self.url, &path)?
         };
 
         Ok((repo, path))

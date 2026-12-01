@@ -93,8 +93,8 @@ impl TestTimings {
 #[derive(Parser, Debug)]
 pub struct Args {
     /// The branch to check out.
-    #[arg(short, long, default_value = "wdl-1.2")]
-    branch: String,
+    #[arg(short, long)]
+    branch: Option<String>,
 
     /// The commit to check out.
     #[arg(long)]
@@ -221,6 +221,12 @@ The following substitutions are supported:
 
 /// The main method.
 pub fn main(mut args: Args) -> Result<()> {
+    if args.branch.is_none() && args.commit.is_none() && args.specification_dir.is_none() {
+        bail!(
+            "no spec target specified! provide one of: ---branch, --commit, or --specification-dir"
+        );
+    }
+
     //======================//
     // Handle capabilities //
     //======================//
@@ -234,7 +240,7 @@ pub fn main(mut args: Args) -> Result<()> {
     //=======================================//
 
     let (_, path) = Repository::builder()
-        .branch(args.branch.clone())
+        .maybe_branch(args.branch.clone())
         .maybe_commit(args.commit.clone())
         .url(args.repository_url.clone())
         .maybe_local_dir(args.specification_dir.clone())
