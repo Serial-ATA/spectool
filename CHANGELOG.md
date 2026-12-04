@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Adds `--format` with the options: `badge` (default) and `full`.
-  The new `full` output is in the format: `{ "filename1": "Passed"|"Failed"|"Skipped", "filename2": ... }`.
+  The new `full` output is in the format: `{ "filename1": { status: "Passed"|"Failed"|"Skipped", message?: "..." }, "filename2": ... }`,
+  where `message` is only available for the `Failed`/`Skipped` statuses.
 
 ### Changed
 
