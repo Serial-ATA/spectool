@@ -18,7 +18,6 @@ use statrs::statistics::Data;
 use statrs::statistics::OrderStatistics;
 use statrs::statistics::Statistics;
 use strum::IntoEnumIterator;
-use strum_macros::Display;
 use tracing::info;
 
 use crate::Repository;
@@ -92,15 +91,13 @@ impl TestTimings {
 }
 
 /// The output format of the `test` command.
-#[derive(Copy, Clone, Debug, Default, ValueEnum, Display)]
+#[derive(Copy, Clone, Debug, Default, ValueEnum)]
 pub enum OutputFormat {
     /// A Shields.io badge JSON.
-    #[strum(to_string = "badge")]
+    #[default]
     Badge,
     /// A JSON object containing test filenames and statuses.
-    #[default]
-    #[strum(to_string = "json")]
-    Json,
+    Full,
 }
 
 /// Performs conformance tests on the WDL specification.
@@ -199,7 +196,7 @@ pub struct Args {
     inject_wdl_version: Option<String>,
 
     /// The test results output format.
-    #[arg(long, default_value = "json")]
+    #[arg(long, value_enum, default_value_t = OutputFormat::default())]
     format: OutputFormat,
 
     /// Label for JSON badge output to stdout.
@@ -433,7 +430,7 @@ pub fn main(mut args: Args) -> Result<()> {
 
             Badge::from_results(args.label.as_deref(), badge_passed, badge_total).output();
         }
-        OutputFormat::Json => {
+        OutputFormat::Full => {
             let map = serde_json::to_value(results)
                 .and_then(|value| serde_json::to_string_pretty(&value))
                 .context("failed to serialize test results")?;

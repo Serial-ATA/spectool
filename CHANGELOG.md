@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Adds `--format` with the options: `json` (default) and `badge`.
-  The new `json` output is in the format: `{ "filename1": "Passed"|"Failed"|"Skipped", "filename2": ... }`.
+- Adds `--format` with the options: `badge` (default) and `full`.
+  The new `full` output is in the format: `{ "filename1": "Passed"|"Failed"|"Skipped", "filename2": ... }`.
 
 ### Changed
 
