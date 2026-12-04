@@ -97,7 +97,7 @@ pub struct Args {
     branch: Option<String>,
 
     /// The commit to check out.
-    #[arg(long)]
+    #[arg(long, conflicts_with = "branch")]
     commit: Option<String>,
 
     /// The git repository URL to clone.
@@ -221,12 +221,6 @@ The following substitutions are supported:
 
 /// The main method.
 pub fn main(mut args: Args) -> Result<()> {
-    if args.branch.is_none() && args.commit.is_none() && args.specification_dir.is_none() {
-        bail!(
-            "no spec target specified! provide one of: ---branch, --commit, or --specification-dir"
-        );
-    }
-
     //======================//
     // Handle capabilities //
     //======================//
