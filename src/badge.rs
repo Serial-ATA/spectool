@@ -2,9 +2,6 @@
 
 use serde::Serialize;
 
-/// The default label used for badges.
-const DEFAULT_LABEL: &str = "Spectool";
-
 /// A shields.io endpoint badge.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,13 +27,13 @@ impl Badge {
     /// - `"yellow"` for 50-99% pass rate
     /// - `"red"` for < 50% pass rate
     /// - `"lightgrey"` for 0 total tests
-    pub fn from_results(label: Option<&str>, passed: usize, total: usize) -> Self {
+    pub fn from_results(label: &str, passed: usize, total: usize) -> Self {
         let color = determine_color(passed, total);
         let message = format!("{}/{} passed", passed, total);
 
         Self {
             schema_version: 1,
-            label: label.unwrap_or(DEFAULT_LABEL).to_owned(),
+            label: label.to_owned(),
             message,
             color,
         }

@@ -204,8 +204,10 @@ pub struct Args {
     /// The badge is output in Shields.io endpoint format with test results.
     /// For example, `--label "Cromwell WDL 1.2"` outputs:
     /// `{"schemaVersion": 1, "label": "Sprocket WDL 1.2", "message": "157/169 passed", "color": "yellow"}`
-    #[arg(long)]
-    label: Option<String>,
+    ///
+    /// NOTE: This only applies to `--format=badge`.
+    #[arg(long, default_value = "Spectool")]
+    label: String,
 
     /// Fail with a non-zero exit code if any tests fail.
     #[arg(long, default_value_t = false)]
@@ -428,7 +430,7 @@ pub fn main(mut args: Args) -> Result<()> {
             let badge_failed = results.iter().filter(|(_, r)| r.is_failed()).count();
             let badge_total = badge_passed + badge_failed;
 
-            Badge::from_results(args.label.as_deref(), badge_passed, badge_total).output();
+            Badge::from_results(&args.label, badge_passed, badge_total).output();
         }
         OutputFormat::Full => {
             let map: BTreeMap<_, _> = results.into_iter().collect();
