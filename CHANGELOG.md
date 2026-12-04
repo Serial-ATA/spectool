@@ -14,8 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `badge` output is no longer the default. Use `--format badge`
-  to replicate the old behavior.
+- The default spec version was bumped to `1.4`
 
 ## [0.1.11] - 2026-04-16
 

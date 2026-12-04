@@ -1,6 +1,6 @@
 //! A subcommand to run the conformance tests.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -104,7 +104,7 @@ pub enum OutputFormat {
 #[derive(Parser, Debug)]
 pub struct Args {
     /// The branch to check out.
-    #[arg(short, long, default_value = "wdl-1.2")]
+    #[arg(short, long, default_value = "wdl-1.4")]
     branch: String,
 
     /// The git repository URL to clone.
@@ -431,10 +431,10 @@ pub fn main(mut args: Args) -> Result<()> {
             Badge::from_results(args.label.as_deref(), badge_passed, badge_total).output();
         }
         OutputFormat::Full => {
-            let map = serde_json::to_value(results)
-                .and_then(|value| serde_json::to_string_pretty(&value))
-                .context("failed to serialize test results")?;
-            println!("{map}");
+            let map: BTreeMap<_, _> = results.into_iter().collect();
+            let output =
+                serde_json::to_string_pretty(&map).context("failed to serialize test results")?;
+            println!("{output}");
         }
     }
 
