@@ -78,8 +78,6 @@ impl Repository {
             }
 
             return Ok((repo, path));
-        } else if self.local_dir.is_some() {
-            bail!("specification dir does not exist");
         }
 
         let repo = if let Some(rev) = self.commit {
