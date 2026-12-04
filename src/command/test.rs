@@ -93,10 +93,18 @@ impl TestTimings {
 #[derive(Parser, Debug)]
 pub struct Args {
     /// The branch to check out.
+    ///
+    /// When combined with an existing `--specification-dir`, this will treat the directory as a local git
+    /// repository and assume the branch exists within it. Either omit the `--specification-dir` or
+    /// provide an empty directory to perform a remote fetch.
     #[arg(short, long)]
     branch: Option<String>,
 
     /// The commit to check out.
+    ///
+    /// When combined with an existing `--specification-dir`, this will treat the directory as a local git
+    /// repository and assume the commit exists within it. Either omit the `--specification-dir` or
+    /// provide an empty directory to perform a remote fetch.
     #[arg(long, conflicts_with = "branch")]
     commit: Option<String>,
 

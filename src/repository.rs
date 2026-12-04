@@ -88,7 +88,7 @@ impl Repository {
         } else {
             let branch = self.branch.as_deref().unwrap_or(DEFAULT_BRANCH);
 
-            info!("creating new git repository with branch `{branch}`",);
+            info!("creating new git repository with branch `{branch}`");
             let mut fetch_options = FetchOptions::new();
             fetch_options.depth(1);
 
