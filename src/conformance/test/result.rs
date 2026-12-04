@@ -1,9 +1,11 @@
 //! Results of a conformance test.
 
+use std::fmt;
+
+use serde::Serialize;
+
 use crate::conformance::Capability;
 use crate::conformance::test::ReturnCode;
-use serde::Serialize;
-use std::fmt;
 
 /// The result of running a conformance test.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
