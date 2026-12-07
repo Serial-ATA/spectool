@@ -249,6 +249,7 @@ mod tests {
     /// Sets up a new test repo.
     ///
     /// The repo has two branches: `main` and `other`, each with two commits.
+    /// Every commit tracks a single file, `SPEC.md`.
     fn new_repo() -> TestRepo {
         fn new_commit(repo: &git2::Repository, message: &str, parents: &[Oid]) -> Oid {
             let signature = Signature::new("foo", "foo@example.com", &Time::new(0, 0)).unwrap();
@@ -278,6 +279,11 @@ mod tests {
         let mut init_opts = RepositoryInitOptions::new();
         init_opts.initial_head("main");
         let repo = git2::Repository::init_opts(dir.path(), &init_opts).unwrap();
+
+        std::fs::write(dir.path().join("SPEC.md"), "spec").unwrap();
+        let mut index = repo.index().unwrap();
+        index.add_path(Path::new("SPEC.md")).unwrap();
+        index.write().unwrap();
 
         let main_1 = new_commit(&repo, "initial commit", &[]);
         let main_2 = new_commit(&repo, "next commit", &[main_1]);
@@ -435,6 +441,94 @@ mod tests {
             .build()
             .checkout();
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn checkout_by_remote_branch() {
+        let local_repo = new_repo();
+
+        // A branch that only exists as `origin/remote-only`
+        git2::Repository::open(local_repo.dir.path())
+            .unwrap()
+            .reference(
+                "refs/remotes/origin/remote-only",
+                local_repo.other_commits[0],
+                false,
+                "add remote-tracking branch",
+            )
+            .unwrap();
+
+        // Falls back to `origin/<branch>`, detaching HEAD
+        let (repo, _) = Repository::builder()
+            .branch("remote-only")
+            .url("https://github.com/example/repo.git")
+            .local_dir(local_repo.dir.path().to_path_buf())
+            .build()
+            .checkout()
+            .unwrap();
+        assert!(repo.head_detached().unwrap());
+        assert_eq!(
+            repo.head().unwrap().peel_to_commit().unwrap().id(),
+            local_repo.other_commits[0]
+        );
+
+        // Switch back to `main`
+        let (repo, _) = Repository::builder()
+            .branch("main")
+            .url("https://github.com/example/repo.git")
+            .local_dir(local_repo.dir.path().to_path_buf())
+            .build()
+            .checkout()
+            .unwrap();
+        assert_eq!(repo.head().unwrap().shorthand().unwrap(), "main");
+
+        // An explicit `origin/<branch>` is resolved as well
+        let (repo, _) = Repository::builder()
+            .branch("origin/remote-only")
+            .url("https://github.com/example/repo.git")
+            .local_dir(local_repo.dir.path().to_path_buf())
+            .build()
+            .checkout()
+            .unwrap();
+        assert!(repo.head_detached().unwrap());
+        assert_eq!(
+            repo.head().unwrap().peel_to_commit().unwrap().id(),
+            local_repo.other_commits[0]
+        );
+    }
+
+    #[test]
+    fn uncommitted_changes_fail() {
+        let local_repo = new_repo();
+        let file = local_repo.dir.path().join("SPEC.md");
+        std::fs::write(&file, "local edit").unwrap();
+
+        // Switching to another branch is refused
+        let res = Repository::builder()
+            .branch("other")
+            .url("https://github.com/example/repo.git")
+            .local_dir(local_repo.dir.path().to_path_buf())
+            .build()
+            .checkout();
+        assert!(res.is_err());
+
+        // Checking out another commit is refused
+        let res = Repository::builder()
+            .commit(local_repo.main_commits[0].to_string())
+            .url("https://github.com/example/repo.git")
+            .local_dir(local_repo.dir.path().to_path_buf())
+            .build()
+            .checkout();
+        assert!(res.is_err());
+
+        // The local edit and HEAD are left alone
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "local edit");
+        let repo = git2::Repository::open(local_repo.dir.path()).unwrap();
+        assert_eq!(repo.head().unwrap().shorthand().unwrap(), "main");
+        assert_eq!(
+            repo.head().unwrap().peel_to_commit().unwrap().id(),
+            local_repo.main_commits[1]
+        );
     }
 
     #[test]
