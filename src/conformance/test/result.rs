@@ -2,7 +2,8 @@
 
 use std::fmt;
 
-use serde::{Serialize, Serializer};
+use serde::Serialize;
+use serde::Serializer;
 
 use crate::conformance::Capability;
 use crate::conformance::test::ReturnCode;

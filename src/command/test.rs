@@ -1,6 +1,7 @@
 //! A subcommand to run the conformance tests.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -13,7 +14,8 @@ use std::time::Duration;
 use anyhow::Context as _;
 use anyhow::Result;
 use anyhow::bail;
-use clap::{Parser, ValueEnum};
+use clap::Parser;
+use clap::ValueEnum;
 use statrs::statistics::Data;
 use statrs::statistics::OrderStatistics;
 use statrs::statistics::Statistics;
@@ -811,8 +813,14 @@ fn apply_selector(
     selector: &str,
     input: &serde_json::Value,
 ) -> Result<serde_json::Value, FailureReason> {
-    use jaq_core::load::{Arena, File, Loader};
-    use jaq_core::{Compiler, Ctx, Vars, data, unwrap_valr};
+    use jaq_core::Compiler;
+    use jaq_core::Ctx;
+    use jaq_core::Vars;
+    use jaq_core::data;
+    use jaq_core::load::Arena;
+    use jaq_core::load::File;
+    use jaq_core::load::Loader;
+    use jaq_core::unwrap_valr;
     use jaq_json::Val;
 
     let program = File {
