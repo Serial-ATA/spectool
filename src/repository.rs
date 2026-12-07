@@ -3,7 +3,9 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::Context;
+use anyhow::Result;
+use anyhow::bail;
 use bon::Builder;
 use git2::FetchOptions;
 use tracing::info;
@@ -225,7 +227,10 @@ fn checkout_branch(repo: &git2::Repository, branch: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use git2::{Oid, RepositoryInitOptions, Signature, Time};
+    use git2::Oid;
+    use git2::RepositoryInitOptions;
+    use git2::Signature;
+    use git2::Time;
 
     use super::*;
 
