@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The default spec version was bumped to `1.4`
 - Existing spec checkouts (`--specification-dir`) will now be
   tested against `--branch` and `--commit`.
+- An empty `--specification-dir` is now cloned into, like one that
+  does not exist yet.
 
 ## [0.1.11] - 2026-04-16
 

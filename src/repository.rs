@@ -19,8 +19,8 @@ const DEFAULT_BRANCH: &str = "wdl-1.4";
 pub struct Repository {
     /// The local directory.
     ///
-    /// An empty local directory signifies that a temporary directory should be created
-    /// upon checkout.
+    /// When this is not set, a temporary directory is created upon checkout. A
+    /// directory that is empty or does not exist yet is cloned into.
     // NOTE: this is not created as a default with the `bon` builder because we don't
     // want to create a new temporary directory with every test.
     local_dir: Option<PathBuf>,
@@ -57,9 +57,15 @@ impl Repository {
             path
         });
 
-        if path.exists() {
-            // If the directory already exists, that directory is assumed to be
-            // the git repository checked out on a different run.
+        // An empty directory has no repository to reuse, so it is cloned into
+        // like a directory that does not exist yet.
+        let is_empty_dir = path
+            .read_dir()
+            .is_ok_and(|mut entries| entries.next().is_none());
+
+        if path.exists() && !is_empty_dir {
+            // If the directory already exists and is not empty, that directory
+            // is assumed to be the git repository checked out on a different run.
             info!("using existing git repository");
             let repo = git2::Repository::open(&path)?;
 
@@ -426,6 +432,41 @@ mod tests {
             .commit("0000000000000000000000000000000000000000")
             .url("https://github.com/example/repo.git")
             .local_dir(local_repo.dir.path().to_path_buf())
+            .build()
+            .checkout();
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn empty_dirs_are_cloned_into() {
+        let remote_repo = new_repo();
+        let local_dir = tempfile::tempdir().unwrap();
+
+        let (repo, path) = Repository::builder()
+            .commit(remote_repo.main_commits[0].to_string())
+            .url(remote_repo.dir.path().to_str().unwrap())
+            .local_dir(local_dir.path().to_path_buf())
+            .build()
+            .checkout()
+            .unwrap();
+        assert_eq!(path, local_dir.path());
+        assert!(repo.head_detached().unwrap());
+        assert_eq!(
+            repo.head().unwrap().peel_to_commit().unwrap().id(),
+            remote_repo.main_commits[0]
+        );
+    }
+
+    #[test]
+    fn non_repository_dirs_fail() {
+        let remote_repo = new_repo();
+        let local_dir = tempfile::tempdir().unwrap();
+        std::fs::write(local_dir.path().join("file.txt"), "not a repository").unwrap();
+
+        let res = Repository::builder()
+            .commit(remote_repo.main_commits[0].to_string())
+            .url(remote_repo.dir.path().to_str().unwrap())
+            .local_dir(local_dir.path().to_path_buf())
             .build()
             .checkout();
         assert!(res.is_err());
