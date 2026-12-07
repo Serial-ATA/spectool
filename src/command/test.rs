@@ -105,7 +105,7 @@ pub enum OutputFormat {
 /// Performs conformance tests on the WDL specification.
 #[derive(Parser, Debug)]
 pub struct Args {
-    /// The branch to check out.
+    /// The branch to check out (a new clone defaults to `wdl-1.4`).
     ///
     /// When combined with an existing `--specification-dir`, this will treat the directory as a local git
     /// repository and assume the branch exists within it. Either omit the `--specification-dir` or

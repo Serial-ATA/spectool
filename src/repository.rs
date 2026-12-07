@@ -11,6 +11,7 @@ use git2::FetchOptions;
 use tracing::info;
 
 /// The default branch to checkout.
+// NOTE: keep this in sync with the `--branch` help in `src/command/test.rs`.
 const DEFAULT_BRANCH: &str = "wdl-1.4";
 
 /// The WDL specification repository.
