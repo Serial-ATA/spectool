@@ -59,7 +59,7 @@ spectool test "sprocket run ~{path} ~{input} -t ~{target}" --exclude fail
 **Inject a different WDL version:**
 
 ```bash
-# Replace version 1.2 with version development
+# Replace version 1.4 with version development
 spectool test "cromwell run ~{path} -i ~{input}" --inject-wdl-version development --redirect-stdout
 ```
 

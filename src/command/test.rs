@@ -188,7 +188,7 @@ pub struct Args {
     /// WDL version to inject into test files.
     ///
     /// Replaces the `version` statement in each test file before writing to disk.
-    /// For example, `--inject-wdl-version development` will replace `version 1.2`
+    /// For example, `--inject-wdl-version development` will replace `version 1.4`
     /// with `version development`.
     ///
     /// This is useful when testing against engines that require specific version strings.
